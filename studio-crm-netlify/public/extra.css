@@ -15,3 +15,59 @@ button:disabled{opacity:.55;cursor:wait}.alert{border-radius:10px;background:#ff
 
 /* Keep small inline SVG icons crisp across mobile and desktop. */
 .mini-icon svg{width:16px;height:16px;display:block}
+
+/* Sales pipeline: self-contained, mobile-first cards; existing screens unchanged. */
+.leads-overview{margin-bottom:20px;overflow:hidden}
+.leads-overview .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lead-quick-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px 22px 10px}
+.lead-quick-stats>div{background:#f7f8fe;border:1px solid #eaeaf6;border-radius:12px;padding:14px}
+.lead-quick-stats small{display:block;color:#828a9f;font-size:10px;margin-bottom:8px;font-weight:700}
+.lead-quick-stats strong{display:block;font-size:23px;color:#1b2440;font-family:Manrope,sans-serif}
+.lead-overview-empty{margin:8px 22px 16px;color:#9098a8;font-size:12px}
+.lead-overview-footer{display:flex;justify-content:flex-end;padding:10px 22px 20px}
+.lead-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.lead-metrics>.panel{padding:19px 17px;min-width:0}
+.lead-metrics span{display:block;color:#7e879b;font-size:11px;font-weight:700}
+.lead-metrics strong{display:block;margin-top:12px;font-size:26px;letter-spacing:-.7px;font-family:Manrope,sans-serif}
+.lead-metrics strong.danger{color:#d95571}
+.lead-metrics small{font-size:10px;color:#7e879b}
+.lead-toolbar{display:flex;justify-content:space-between;gap:18px;align-items:center;padding:21px 22px 8px}
+.lead-toolbar .search-box{flex:1;max-width:470px}
+.lead-filters{display:flex;gap:7px;overflow:auto;padding:12px 22px 17px;scrollbar-width:thin}
+.lead-filter{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;border:1px solid #e1e4ee;border-radius:999px;background:#fff;color:#6b748c;padding:9px 13px;font-size:11px;font-weight:700}
+.lead-filter.active{border-color:#665bf5;background:#f0efff;color:#5a50d9}
+.lead-filter span{background:#f2f4f9;color:#7c879c;padding:2px 6px;border-radius:9px;font-size:10px}
+.lead-filter.active span{background:#dcd8ff;color:#5046c7}
+.lead-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:0 22px 22px}
+.lead-card{min-width:0;background:#fff;border:1px solid #e8ebf1;border-radius:13px;padding:19px;box-shadow:0 2px 8px #111c3708}
+.lead-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.lead-card h3{margin:0 0 4px;font-size:16px;overflow-wrap:anywhere}
+.lead-subtitle{color:#8790a3;font-size:11px;margin-bottom:14px}
+.lead-stage{display:inline-flex;padding:6px 10px;border-radius:99px;background:#eef0ff;color:#6459e1;font-size:10px;font-weight:800}
+.lead-stage.contacted{background:#e5f1ff;color:#3468b7}.lead-stage.replied{background:#fff3dc;color:#a97719}
+.lead-stage.conversation{background:#f2ebff;color:#8254b8}.lead-stage.offer{background:#f9edfa;color:#a650ae}
+.lead-stage.won{background:#e2f7ed;color:#178459}.lead-stage.lost{background:#ffedf1;color:#b24f62}
+.lead-chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.lead-chips a{font-size:11px;font-weight:800;color:#675bf3;overflow-wrap:anywhere}
+.lead-dates{display:grid;gap:6px;padding:11px 0;border-top:1px solid #f1f2f7;border-bottom:1px solid #f1f2f7;font-size:11px;color:#7f889b}
+.lead-dates b{color:#28334c}
+.lead-dates .overdue,.lead-dates .overdue b{color:#d95571}
+.lead-note{color:#6e7a90;font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:11px 0 0}
+.lead-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px}
+.lead-actions .button{min-height:35px;font-size:11px;padding:8px 11px}
+@media(max-width:950px){.lead-grid{grid-template-columns:1fr}}
+@media(max-width:700px){
+ .lead-quick-stats,.lead-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lead-quick-stats{padding:13px}.lead-quick-stats>div{padding:12px}
+ .lead-overview-footer{padding:8px 14px 15px}
+ .lead-quick-stats strong{font-size:21px}
+ .lead-metrics{gap:9px}.lead-metrics>.panel{padding:15px 13px}
+ .lead-metrics strong{font-size:23px}
+ .lead-toolbar{padding:16px 13px 6px;flex-direction:column;align-items:stretch;gap:12px}
+ .lead-toolbar .search-box{width:100%;max-width:none}
+ .lead-filters{padding:10px 13px 15px}
+ .lead-grid{padding:0 13px 16px}
+ .lead-card{padding:16px}
+ .leads-overview .panel-heading{align-items:flex-start}
+ .lead-overview-empty{margin:8px 15px 16px}
+}
