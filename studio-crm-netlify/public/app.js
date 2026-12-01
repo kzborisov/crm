@@ -1,3 +1,4 @@
+import {transactionsForPeriod, financialTotals, monthsEndingAt} from './finance-report.js';
 const NAV = [
   ['dashboard','#/','Обзор','grid'],['leads','#/leads','Leads','users'],['clients','#/clients','Клиенти','users'],
   ['ai-leads','/ai-leads.html','AI клиенти','users'],['projects','#/projects','Проекти','layers'],['finance','#/finance','Финанси','chart'],['settings','#/settings','Още','settings']
@@ -12,7 +13,7 @@ const fmt=n=>new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR'}).fo
 const now=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const currentMonth=()=>now().slice(0,7); const prettyDate=d=>d?`${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(0,4)}`:'—';
 const eurl=x=>encodeURIComponent(x); const ref=(type,id)=>`#/${type}/${id}/edit`;
-let db=null, alertText='', busy=false, filter='', leadSearch='', leadStageFilter='all', monthFilter=currentMonth(), kindFilter='all';
+let db=null, alertText='', busy=false, filter='', leadSearch='', leadStageFilter='all', periodMode='month', periodMonth=currentMonth(), kindFilter='all';
 function clientName(id){return db.clients.find(c=>c.id===id)?.name||'Без клиент'}
 function projectName(id){return db.projects.find(p=>p.id===id)?.title||''}
 function paid(projectId){return db.transactions.filter(t=>t.kind==='income'&&t.project_id===projectId).reduce((s,t)=>s+t.amount_cents,0)}
@@ -24,20 +25,40 @@ function secondary(url,title){return `<a class="button secondary" href="${url}">
 function empty(title,detail=''){return `<div class="empty compact"><div class="empty-symbol">✓</div><strong>${title}</strong><span>${detail}</span></div>`}
 function txList(items){return items.length?`<div class="transactions-list big-list">${items.map(t=>`<a href="${ref('finance',t.id)}" class="transaction-row"><span class="tx-icon ${t.kind}">${t.kind==='income'?'↙':'↗'}</span><span class="tx-copy"><strong>${esc(t.note||t.category)}</strong><small>${esc(t.category)} · ${esc(clientName(t.client_id))} · ${prettyDate(t.date)}</small></span><strong class="tx-amount ${t.kind}">${t.kind==='income'?'+':'−'}${fmt(t.amount_cents)}</strong><span class="row-arrow">›</span></a>`).join('')}</div>`:empty('Още няма финансови записи','Добави приход или разход, за да започнеш.')}
 function headPanel(title,small,link='',text='Всички →'){return `<div class="panel-heading"><div><h2>${title}</h2><p>${small}</p></div>${link?`<a href="${link}" class="text-link">${text}</a>`:''}</div>`}
+
+function renderPeriodSelector(){
+  const monthly=periodMode==='month';
+  return `<div class="period-selector">
+    <div class="period-switch" role="group" aria-label="Период на финансовия отчет">
+      <button type="button" class="${monthly?'selected':''}" data-period="month" aria-pressed="${monthly}">По месеци</button>
+      <button type="button" class="${!monthly?'selected':''}" data-period="all" aria-pressed="${!monthly}">За всички периоди</button>
+    </div>
+    ${monthly?`<div class="period-month-wrap"><label for="period-month">Избери месец</label><input id="period-month" type="month" value="${esc(periodMonth)}"></div><button class="period-today" type="button" data-period="current">Този месец</button>`:`<span class="period-description">От началото на записите до момента</span>`}
+  </div>`;
+}
+function periodText(){return periodMode==='all'?'за всички периоди':`за ${periodMonth.slice(5)}.${periodMonth.slice(0,4)}`;}
+function renderOverallSnapshot(){
+  const total=financialTotals(db.transactions);
+  return `<section class="panel overall-snapshot">
+    <div class="overall-head"><div><span class="eyebrow">ОТ НАЧАЛОТО</span><h2>Общо за всички периоди</h2></div><button class="period-open-all" type="button" data-period="all">Отвори общия отчет →</button></div>
+    <div class="overall-columns"><div><span>Получени приходи</span><strong>${fmt(total.income)}</strong></div><div><span>Всички разходи</span><strong>${fmt(total.expense)}</strong></div><div><span>Нетен резултат</span><strong>${fmt(total.net)}</strong></div></div>
+  </section>`;
+}
 function renderDashboard(){
- const mon=currentMonth(), tx=db.transactions.filter(t=>t.date.startsWith(mon));
- const income=tx.filter(t=>t.kind==='income').reduce((s,t)=>s+t.amount_cents,0), expense=tx.filter(t=>t.kind==='expense').reduce((s,t)=>s+t.amount_cents,0);
+ const tx=transactionsForPeriod(db.transactions,periodMode,periodMonth);
+ const {income,expense,net}=financialTotals(tx);
  const unpaid=db.projects.filter(p=>['confirmed','completed'].includes(p.stage)&&pending(p)>0).sort((a,b)=>pending(b)-pending(a));
  const followups=db.projects.filter(p=>p.followup_date&&p.followup_date<=futureDate(7)&&!['lost','completed'].includes(p.stage)).sort((a,b)=>a.followup_date.localeCompare(b.followup_date));
  const active=db.projects.filter(p=>!['lost','completed'].includes(p.stage)); const pipeline=active.reduce((s,p)=>s+p.amount_cents,0);
- const months=Array.from({length:6},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(5-i));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`});
+ const months=monthsEndingAt(periodMode==='month'?periodMonth:currentMonth(),6);
  const graph=months.map(m=>({month:m,income:db.transactions.filter(t=>t.kind==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount_cents,0),expense:db.transactions.filter(t=>t.kind==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount_cents,0)}));
  const chartMax=Math.max(1,...graph.flatMap(m=>[m.income,m.expense]));
  return `${page('Обзор','Ясна картина как вървят нещата — без таблици и хаос.',primary('#/finance/new?kind=income','Запиши плащане')+secondary('#/projects/new','Нов проект'),'ТВОЯТ БИЗНЕС НА ЕДНО МЯСТО')}
- <div class="month-bar"><span class="month-icon">◷</span><strong>Този месец</strong><span>${mon.slice(5)} / ${mon.slice(0,4)}</span><span class="badge soft">Всички суми в EUR</span></div>
+ ${renderPeriodSelector()}
+ <div class="metric-grid">${metric('Получени приходи',income,'Реално получени ${periodText()}')}${metric('Разходи',expense,'Платени ${periodText()}','↘','danger')}${metric('Финансов резултат',net,'Приходи минус разходи','✦','light',true)}${metric('Очаквани плащания',unpaid.reduce((s,p)=>s+pending(p),0),'Всички потвърдени и завършени проекти','◌','purple')}</div>
+ ${periodMode==='month'?renderOverallSnapshot():''}
  ${renderLeadOverview()}
- <div class="metric-grid">${metric('Получени приходи',income,'Реално получени плащания')}${metric('Разходи',expense,'Направени разходи','↘','danger')}${metric('Финансов резултат',income-expense,'Приходи минус разходи','✦','light',true)}${metric('Очаквани плащания',unpaid.reduce((s,p)=>s+pending(p),0),'По потвърдени и завършени проекти','◌','purple')}</div>
- <div class="two-col main-split"><section class="panel chart-panel">${headPanel('Приходи и разходи','Последните 6 месеца')}<div class="chart">${graph.map(g=>`<div class="chart-col"><div class="bar-pair"><div class="bar income-bar" style="height:${Math.round(g.income/chartMax*100)}%" title="${fmt(g.income)}"></div><div class="bar expense-bar" style="height:${Math.round(g.expense/chartMax*100)}%" title="${fmt(g.expense)}"></div></div><span>${g.month.slice(5)}.${g.month.slice(2,4)}</span></div>`).join('')}</div><a href="#/finance" class="panel-link">Всички финансови записи →</a></section>
+ <div class="two-col main-split"><section class="panel chart-panel">${headPanel('Приходи и разходи',periodMode==='all'?'Последните 6 месеца — общият резултат е по-горе':'Шест месеца до избрания период')}<div class="chart">${graph.map(g=>`<div class="chart-col"><div class="bar-pair"><div class="bar income-bar" style="height:${Math.round(g.income/chartMax*100)}%" title="${fmt(g.income)}"></div><div class="bar expense-bar" style="height:${Math.round(g.expense/chartMax*100)}%" title="${fmt(g.expense)}"></div></div><span>${g.month.slice(5)}.${g.month.slice(2,4)}</span></div>`).join('')}</div><a href="#/finance" class="panel-link">Всички финансови записи →</a></section>
  <section class="panel focus-panel">${headPanel('Фокус сега','Какво иска внимание')}<div class="focus-stat"><div><span class="focus-label">Активни проекти / сделки</span><strong>${fmt(pipeline)}</strong></div><span class="focus-icon">↗</span></div><div class="focus-list"><div class="focus-row"><span class="mini-icon purple"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.4a5.5 5.5 0 0 1 11 0V20"/><path d="M17 5.4a3 3 0 0 1 0 5.7M17 14a4.6 4.6 0 0 1 3.5 4.5V20"/></svg></span>Клиенти в базата<strong>${db.clients.length}</strong></div><div class="focus-row"><span class="mini-icon teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h6M7 17h6"/></svg></span>Активни запитвания и проекти<strong>${active.length}</strong></div><div class="focus-row"><span class="mini-icon peach">◷</span>Контакти за следващите 7 дни<strong>${followups.length}</strong></div></div><a href="#/projects" class="panel-link">Отвори проектите →</a></section></div>
  <div class="two-col secondary-split"><section class="panel list-panel">${headPanel('Следващи действия','До 7 дни и просрочени','#/projects')}${followups.length?`<div class="simple-list">${followups.slice(0,8).map(p=>`<a class="simple-row" href="${ref('projects',p.id)}"><span class="list-avatar purple">◷</span><span class="list-main"><strong>${esc(p.title)}</strong><small>${esc(clientName(p.client_id))}</small></span><span class="date-chip ${p.followup_date<now()?'overdue':''}">${prettyDate(p.followup_date).slice(0,5)}</span></a>`).join('')}</div>`:empty('Няма предстоящи контакти','Добави дата за follow-up в някой проект.')}</section>
  <section class="panel list-panel">${headPanel('За получаване','Потвърдени проекти с остатък')}${unpaid.length?`<div class="simple-list">${unpaid.slice(0,8).map(p=>`<a href="${ref('projects',p.id)}" class="simple-row"><span class="list-avatar peach">€</span><span class="list-main"><strong>${esc(p.title)}</strong><small>${esc(clientName(p.client_id))}</small></span><strong class="unpaid-amount">${fmt(pending(p))}</strong></a>`).join('')}</div>`:empty('Няма неплатени проекти','Свържи приходите с конкретните проекти.')}</section></div>
@@ -95,11 +116,16 @@ return `${page('Клиенти','Хората и бизнесите, с коит
 function renderProjects(stage='all'){const list=[...db.projects].filter(p=>stage==='all'||p.stage===stage).sort((a,b)=>b.created_at.localeCompare(a.created_at));
  return `${page('Проекти','От първото запитване до последното плащане.',primary('#/projects/new','Нов проект'),'ЗАПИТВАНИЯ И РАБОТА')}<section class="panel"><div class="project-filters">${[['all','Всички'],...Object.entries(STAGES)].map(([k,v])=>`<a href="#/projects?stage=${eurl(k)}" class="filter-pill ${k===stage?'selected':''}">${v}</a>`).join('')}</div>${list.length?`<div class="project-grid">${list.map(p=>`<article class="project-card"><div class="project-head"><span class="stage-pill ${esc(p.stage)}">${esc(STAGES[p.stage]||p.stage)}</span><span class="project-type">${esc(p.kind)}</span></div><h3>${esc(p.title)}</h3><p>${esc(clientName(p.client_id))}</p><div class="project-value"><span>Стойност</span><strong>${fmt(p.amount_cents)}</strong></div><div class="project-dates"><div><span>Снимки</span><strong>${prettyDate(p.shoot_date)}</strong></div><div><span>Следващ контакт</span><strong class="${p.followup_date&&p.followup_date<now()?'overdue-text':''}">${prettyDate(p.followup_date)}</strong></div></div><div class="project-foot"><span>Остава: ${fmt(pending(p))}</span><a href="${ref('projects',p.id)}">Отвори →</a></div></article>`).join('')}</div>`:empty('Няма проекти в този етап','Добави нов проект или избери друг филтър.')}</section>`;
 }
-function renderFinance(){const tx=[...db.transactions].filter(t=>t.date.startsWith(monthFilter)).sort((a,b)=>b.date.localeCompare(a.date));const income=tx.filter(t=>t.kind==='income').reduce((s,t)=>s+t.amount_cents,0),expense=tx.filter(t=>t.kind==='expense').reduce((s,t)=>s+t.amount_cents,0);
+function renderFinance(){
+ const tx=transactionsForPeriod(db.transactions,periodMode,periodMonth).sort((a,b)=>b.date.localeCompare(a.date));
+ const {income,expense,net}=financialTotals(tx);
  const list=tx.filter(t=>kindFilter==='all'||t.kind===kindFilter);
+ const periodLabel=periodMode==='all'?'за всички периоди':`за ${periodMonth.slice(5)}.${periodMonth.slice(0,4)}`;
  return `${page('Финанси','Реални приходи и разходи по дата на плащане.',primary('#/finance/new?kind=income','Приход')+secondary('#/finance/new?kind=expense','Разход'),'ПЪЛЕН КОНТРОЛ ВЪРХУ ПАРИТЕ')}
- <div class="month-selector"><label for="month-filter">Месец</label><input type="month" id="month-filter" value="${monthFilter}"></div><div class="metric-grid finance-metrics">${metric('Приходи',income,'За избрания месец')}${metric('Разходи',expense,'За избрания месец','↘','danger')}${metric('Резултат',income-expense,'Приходи минус разходи','✦','light',true)}</div>
- <section class="panel"><div class="panel-heading finance-heading"><div><h2>Движения</h2><p>Записи за ${monthFilter.slice(5)}.${monthFilter.slice(0,4)}</p></div><div class="segment">${[['all','Всички'],['income','Приходи'],['expense','Разходи']].map(([k,v])=>`<a href="#/finance?kind=${k}" class="${kindFilter===k?'selected':''}">${v}</a>`).join('')}</div></div>${txList(list)}</section><p class="disclaimer">Управленски отчет на касова основа. Не изчислява ДДС, данъци и осигуровки.</p>`;
+ ${renderPeriodSelector()}
+ <div class="metric-grid finance-metrics">${metric('Получени приходи',income,periodLabel)}${metric('Платени разходи',expense,periodLabel,'↘','danger')}${metric('Финансов резултат',net,'Приходи минус разходи','✦','light',true)}</div>
+ ${periodMode==='month'?renderOverallSnapshot():''}
+ <section class="panel"><div class="panel-heading finance-heading"><div><h2>Движения</h2><p>Записи ${periodLabel} · ${list.length} ${list.length===1?'запис':'записа'}</p></div><div class="segment">${[['all','Всички'],['income','Приходи'],['expense','Разходи']].map(([k,v])=>`<a href="#/finance?kind=${k}" class="${kindFilter===k?'selected':''}">${v}</a>`).join('')}</div></div>${txList(list)}</section><p class="disclaimer">Управленски отчет на касова основа. Не изчислява ДДС, данъци и осигуровки.</p>`;
 }
 function input(name,title,val='',opts={}){return `<label class="field ${opts.full?'full-span':''}"><span>${title}</span><input name="${name}" type="${opts.type||'text'}" ${opts.required?'required':''} ${opts.inputmode?`inputmode="${opts.inputmode}"`:''} ${opts.max?`maxlength="${opts.max}"`:''} value="${esc(val)}" placeholder="${esc(opts.placeholder||'')}"></label>`}
 function select(name,title,options,val='',full=false){return `<label class="field ${full?'full-span':''}"><span>${title}</span><select name="${name}">${options.map(([v,label])=>`<option value="${esc(v)}" ${String(v)===String(val||'')?'selected':''}>${esc(label)}</option>`).join('')}</select></label>`}
@@ -165,7 +191,8 @@ document.addEventListener('submit',async ev=>{if(ev.target.id!=='record-form')re
 document.addEventListener('input',ev=>{if(ev.target.id==='lead-search'){leadSearch=ev.target.value;const pos=ev.target.selectionStart;$('#view').innerHTML=renderLeads();const el=$('#lead-search');el.focus();el.setSelectionRange(pos,pos);return;}
  if(ev.target.id==='client-search'){filter=ev.target.value;const pos=ev.target.selectionStart;const last=filter;$('#view').innerHTML=renderClients(last);const el=$('#client-search');el.focus();el.setSelectionRange(pos,pos)}});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-lead-filter]');if(!b||!db)return;leadStageFilter=b.dataset.leadFilter;render();});
-document.addEventListener('change',async ev=>{if(ev.target.id==='month-filter'){monthFilter=ev.target.value||currentMonth();render()}
+document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-period]');if(!btn||!db)return;const option=btn.dataset.period;if(option==='all'||option==='month')periodMode=option;else if(option==='current'){periodMode='month';periodMonth=currentMonth();}render();});
+document.addEventListener('change',async ev=>{if(ev.target.id==='period-month'){if(/^\\d{4}-(0[1-9]|1[0-2])$/.test(ev.target.value)){periodMonth=ev.target.value;periodMode='month';}render();}
  if(ev.target.id==='restore-file'&&ev.target.files.length){const f=ev.target.files[0];if(f.size>2500000){alert('Файлът е прекалено голям.');return}if(!confirm('Това ще ПРЕЗАПИШЕ всички клиенти, проекти, плащания и leads с данните от архива. Старите архиви не съдържат leads. Продължаваш ли?'))return;
  try{const data=JSON.parse(await f.text());if(await mutateData({action:'restore',backup:data}))render()}catch(e){alertText='Невалиден архив: '+e.message;render()}}
 });
