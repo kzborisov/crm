@@ -192,7 +192,7 @@ document.addEventListener('input',ev=>{if(ev.target.id==='lead-search'){leadSear
  if(ev.target.id==='client-search'){filter=ev.target.value;const pos=ev.target.selectionStart;const last=filter;$('#view').innerHTML=renderClients(last);const el=$('#client-search');el.focus();el.setSelectionRange(pos,pos)}});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-lead-filter]');if(!b||!db)return;leadStageFilter=b.dataset.leadFilter;render();});
 document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-period]');if(!btn||!db)return;const option=btn.dataset.period;if(option==='all'||option==='month')periodMode=option;else if(option==='current'){periodMode='month';periodMonth=currentMonth();}render();});
-document.addEventListener('change',async ev=>{if(ev.target.id==='period-month'){if(/^\\d{4}-(0[1-9]|1[0-2])$/.test(ev.target.value)){periodMonth=ev.target.value;periodMode='month';}render();}
+document.addEventListener('change',async ev=>{if(ev.target.id==='period-month'){if(/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(ev.target.value)){periodMonth=ev.target.value;periodMode='month';}render();}
  if(ev.target.id==='restore-file'&&ev.target.files.length){const f=ev.target.files[0];if(f.size>2500000){alert('Файлът е прекалено голям.');return}if(!confirm('Това ще ПРЕЗАПИШЕ всички клиенти, проекти, плащания и leads с данните от архива. Старите архиви не съдържат leads. Продължаваш ли?'))return;
  try{const data=JSON.parse(await f.text());if(await mutateData({action:'restore',backup:data}))render()}catch(e){alertText='Невалиден архив: '+e.message;render()}}
 });
