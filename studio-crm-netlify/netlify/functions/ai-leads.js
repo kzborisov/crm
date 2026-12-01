@@ -13,7 +13,7 @@ export default async function(request){if(!envReady()||!hasSession(request))retu
     if(existing){crmId=existing.id;already=true;break;}
     const next=mutate(db,{type:'leads',action:'create',payload:{
       name:source.name,company:source.name,instagram:source.instagram,email:source.email,phone:source.phone,
-      category:source.industry,source:'AI leads',stage:'found',contact_date:'',followup_date:'',
+      category:source.industry,source:'AI leads',stage:source.status==='contacted'?'contacted':'found',contact_date:'',followup_date:'',
       ai_lead_id:source.id,notes:[source.location,source.website,source.analysis,source.concept,source.outreach,...source.sources].filter(Boolean).join(String.fromCharCode(10))
     }});
     const result=await st.setJSON('data-v1',next,old?{onlyIfMatch:old.etag}:{onlyIfNew:true});
