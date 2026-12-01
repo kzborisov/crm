@@ -71,3 +71,36 @@ button:disabled{opacity:.55;cursor:wait}.alert{border-radius:10px;background:#ff
  .leads-overview .panel-heading{align-items:flex-start}
  .lead-overview-empty{margin:8px 15px 16px}
 }
+
+/* Finance period switcher and non-destructive all-time totals. */
+.period-selector{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:1px solid #e8ebf1;border-radius:13px;padding:13px 15px;margin-bottom:20px;box-shadow:0 2px 8px #111c3706}
+.period-switch{display:flex;align-items:center;gap:4px;padding:4px;border-radius:10px;background:#f3f4fa}
+.period-switch button{white-space:nowrap;border:0;border-radius:8px;background:transparent;color:#727e93;font-size:12px;font-weight:800;padding:10px 13px;transition:background .12s}
+.period-switch button.selected{background:#fff;color:#5a50db;box-shadow:0 2px 7px #14172e10}
+.period-switch button:focus-visible,.period-open-all:focus-visible,.period-today:focus-visible{outline:2px solid #665bf5;outline-offset:2px}
+.period-month-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.period-month-wrap label{font-size:11px;color:#7f889b;font-weight:800}
+.period-month-wrap input{height:39px;color:#222d48;background:#fff;border:1px solid #e4e6f0;border-radius:8px;padding:7px 10px;font-size:12px;max-width:170px}
+.period-today{background:#f4f3ff;border:1px solid #e5e2ff;color:#6055da;border-radius:8px;height:39px;padding:0 13px;font-size:11px;font-weight:800}
+.period-description{color:#7b8599;font-size:12px;font-weight:650}
+.overall-snapshot{margin-bottom:20px;padding:21px 23px}
+.overall-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.overall-head .eyebrow{font-size:10px;color:#7667e7;font-weight:850;letter-spacing:1.2px}
+.overall-head h2{margin:5px 0 0;font-size:16px;letter-spacing:-.4px}
+.period-open-all{border:0;background:#f0efff;color:#5c51db;border-radius:8px;padding:10px 12px;font-size:11px;font-weight:800}
+.overall-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.overall-columns>div{background:#f8f9fd;border:1px solid #eceef6;border-radius:10px;padding:15px 13px;min-width:0}
+.overall-columns span{font-size:11px;font-weight:750;color:#858fa2;display:block;margin-bottom:10px}
+.overall-columns strong{font-family:Manrope,'DM Sans',sans-serif;font-size:20px;line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.6px}
+@media(max-width:700px){
+ .period-selector{gap:10px;padding:12px;margin-bottom:14px}
+ .period-switch{width:100%}.period-switch button{flex:1;font-size:11px}
+ .period-month-wrap{flex:1}
+ .period-month-wrap input{max-width:none;flex:1;min-width:120px}
+ .overall-snapshot{padding:17px 15px;margin-bottom:14px}
+ .overall-head h2{font-size:15px}
+ .overall-columns{grid-template-columns:1fr;gap:8px}
+ .overall-columns>div{padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+ .overall-columns span{margin-bottom:0}
+ .overall-columns strong{font-size:17px;text-align:right}
+}
